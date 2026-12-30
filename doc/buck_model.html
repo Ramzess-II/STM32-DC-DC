@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Модель DC-DC на STM32</title>
+<meta name="claude:search" content="Интерактивная математическая модель понижающего DC-DC преобразователя (buck converter) с цифровым ПИД-регулятором на STM32. Можно включать нагрузку, менять индуктивность, ёмкость и коэффициенты и смотреть в замедлении, как течёт ток и как отвечает регулятор. Красная плата со схемой, под ней белые осциллограммы и ползунки.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;700&display=swap">
+<style>
+:root{--red:#a50f1b;--deep:#7d0812;--ink:#1b1516;--soft:#6a5c5d;--line:#e2d8d8;--copper:#a85f00;--gold:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16px/1.5 "Exo 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,2vw)}
+.board{background:var(--red);color:#fff;padding:20px 0 12px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.head{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between}
+.head p{margin:0;max-width:52ch}
+.scroll{overflow-x:auto}
+#sch{display:block;width:100%;min-width:700px;height:auto}
+#sch text{fill:#fff;font:500 16px "Exo 2",system-ui,sans-serif}
+#sch .v{font-size:21px;font-weight:700}
+#sch .w{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#sch .s{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}
+#sch .b{fill:var(--deep);stroke:var(--gold);stroke-width:2}
+#sch .f{fill:none;stroke:var(--gold);stroke-linecap:round;stroke-dasharray:.1 22}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+button,.seg label{min-height:44px;padding:0 16px;font:500 16px "Exo 2",system-ui,sans-serif;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:4px;cursor:pointer}
+#play{background:var(--red);border-color:var(--red);color:#fff;min-width:104px}
+button:hover,.seg label:hover{background:#f6eeee}#play:hover{background:var(--deep)}
+.seg{display:flex;flex-wrap:wrap;border:0;margin:0;padding:0;gap:6px}
+.seg input{position:absolute;opacity:0;width:1px}
+.seg label{display:flex;align-items:center}
+.seg label:has(:checked){background:var(--ink);color:#fff}
+:focus-visible,.seg label:has(:focus-visible){outline:3px solid #2467d6;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px 32px;padding:16px 0}
+canvas{display:block;width:100%;height:290px;touch-action:pan-y}
+#mac{cursor:ew-resize}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-weight:500}
+.cap span{color:var(--soft);font-weight:400}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 0;border-block:1px solid var(--line)}
+.res div{font-size:15px;color:var(--soft)}.res b{display:block;font-size:clamp(22px,2.6vw,32px);line-height:1.1;color:var(--ink)}
+#rd b{color:var(--red)}
+.ctl{padding:18px 0 24px}
+.sl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 28px;margin-top:16px}
+.sl label{display:block;font-size:15px}.sl output{float:right;font-weight:700}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}
+.calc{background:#f6eeee;padding:28px 0}
+.calc .two{padding:0 max(16px,2vw)}
+.eq{font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:500}
+.eq+p{font-size:16px;color:#54484a}.eq+p b{color:var(--ink)}
+.pid{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5em;gap:7px 12px;align-items:center;font-size:15px}
+.pid i{display:block;position:relative;height:22px;background:linear-gradient(#1b1516,#1b1516) 50% 0/1.5px 100% no-repeat #fff}
+.pid i u{position:absolute;top:3px;bottom:3px;background:var(--red)}
+.pid b{text-align:right}
+.last{padding:28px 0 40px}
+.cmp{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:14px 20px;align-items:center;margin-bottom:16px}
+.cmp div div{display:flex;align-items:center;gap:8px;font-size:15px;margin:3px 0;white-space:nowrap}
+.cmp i{display:block;height:18px;background:var(--red);flex:none}.cmp .m i{background:var(--ink)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.sl,.res{grid-template-columns:repeat(2,minmax(0,1fr))}.cmp{grid-template-columns:minmax(0,1fr);gap:4px}canvas{height:240px}.pid{grid-template-columns:7.5em minmax(0,1fr) 4.5em}}
+</style>
+</head>
+<body>
+<section class="board"><div class="in">
+<div class="head"><h1>Модель DC-DC на STM32</h1>
+<p>Плата, посчитанная на бумаге: каждые 20 нс новый ток и новое напряжение, каждые 10 мкс работает тот же ПИД, что и в прошивке.</p></div>
+<div class="scroll">
+<svg id="sch" viewBox="0 0 960 336" role="img" aria-label="Схема: вход, ключ, дроссель, диод, конденсатор, нагрузка и цепь управления STM32">
+<path class="w" d="M60 80H168M232 80H350M470 80H800M60 232H800M290 80V124M290 170V232M570 80V140M570 154V232M800 80V96M800 206V232M60 80V128M60 184V232"/>
+<path class="w" d="M350 80a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0"/>
+<path class="w" d="M542 140H598M542 154H598M268 124H312"/><path d="M290 125L312 169H268z" fill="#fff"/>
+<circle cx="60" cy="156" r="28" class="w"/><text x="60" y="162" text-anchor="middle" id="tvin">20 В</text>
+<circle cx="168" cy="80" r="5" fill="#fff"/><circle cx="232" cy="80" r="5" fill="#fff"/>
+<line id="key" class="w" x1="168" y1="80" x2="232" y2="80" style="stroke-width:6"/>
+<path id="fon" class="f" d="M60 80H350a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0H570V232H60V80"/>
+<path id="fof" class="f" d="M290 232V80H350a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0a15 17 0 0 1 30 0H570V232H290"/>
+<path id="flo" class="f" d="M570 80H800V232H570"/>
+<line id="lsw" class="w" x1="800" y1="96" x2="800" y2="132" style="stroke-width:5"/><path class="w" d="M800 132V140"/>
+<rect x="786" y="140" width="28" height="66" class="w" style="fill:var(--deep)"/>
+<text x="200" y="20" text-anchor="middle">Ключ</text><text x="200" y="42" text-anchor="middle" id="tkey">включён</text>
+<text x="410" y="30" text-anchor="middle" id="tl">Дроссель 47 мкГн</text><text x="410" y="54" text-anchor="middle" class="v" id="til"></text>
+<text x="322" y="154">Диод</text><text x="610" y="146">Конденсатор</text><text x="610" y="167" id="tc"></text>
+<text x="650" y="54" text-anchor="middle" class="v" id="tvo"></text><text x="650" y="30" text-anchor="middle">Выход</text>
+<text x="828" y="168">Нагрузка</text><text x="828" y="192" class="v" id="tr"></text>
+<path class="s" d="M700 80V297H630M480 297H430M280 297H200V92"/><path d="M194 102L200 90L206 102zM642 291L630 297L642 303zM442 291L430 297L442 303z" fill="#ffd27a"/>
+<g><rect class="b" x="280" y="268" width="150" height="58" rx="3"/><rect class="b" x="480" y="268" width="150" height="58" rx="3"/></g>
+<text x="355" y="291" text-anchor="middle">ПИД → ШИМ</text><text x="355" y="315" text-anchor="middle" class="v" id="tdu"></text>
+<text x="555" y="291" text-anchor="middle">АЦП видит</text><text x="555" y="315" text-anchor="middle" class="v" id="tad"></text>
+<text x="712" y="303">STM32F411</text>
+</svg></div>
+</div></section>
+
+<main class="in">
+<div class="bar">
+<button id="play" type="button">Пауза</button>
+<fieldset class="seg" aria-label="Скорость просмотра">
+<label><input type="radio" name="spd" id="sp0" value="0" checked>По импульсам</label>
+<label><input type="radio" name="spd" id="sp1" value="1">1 мс за секунду</label>
+<label><input type="radio" name="spd" id="sp2" value="2">Быстро</label></fieldset>
+<button id="gon" type="button">К включению нагрузки</button><button id="gof" type="button">К отключению</button>
+</div>
+<div class="two">
+<div><div class="cap">Пять периодов ШИМ <span id="tslow"></span></div><canvas id="mic" role="img" aria-label="Осциллограммы ключа, тока дросселя и выхода"></canvas></div>
+<div><div class="cap">Выход при скачке нагрузки <span>потяни мышкой, чтобы перемотать</span></div><canvas id="mac" role="img" aria-label="Напряжение выхода и скважность за 24 мс"></canvas></div>
+</div>
+<div class="res">
+<div id="rd"><b></b>провал при включении</div><div id="ro"><b></b>выброс при отключении</div><div id="rt"><b></b>возврат к ±0,1 В после включения</div><div id="rs"><b></b>размах без нагрузки</div>
+</div>
+<div class="ctl">
+<fieldset class="seg" aria-label="Регулятор">
+<label><input type="radio" name="reg" id="rg0" value="0">Без регулятора</label>
+<label><input type="radio" name="reg" id="rg1" value="1">Один ПИД</label>
+<label><input type="radio" name="reg" id="rg2" value="2">Два набора ПИД</label>
+<label><input type="radio" name="reg" id="rg3" value="3" checked>Два набора + быстрый переход</label>
+<button id="keep" type="button">Запомнить кривую</button><button id="reset" type="button">Как на плате</button></fieldset>
+<div class="sl" id="sl"></div>
+</div>
+</main>
+
+<section class="calc"><div class="in two">
+<div><h2>Физика: шаг 20 нс</h2>
+<p class="eq">ΔI = (V<sub>узла</sub> − I·R − V<sub>вых</sub>) / L · Δt</p><p id="e1"></p>
+<p class="eq">ΔV = (I − I<sub>нагр</sub>) / C · Δt</p><p id="e2"></p>
+<p>Модель складывает эти крошечные приращения 50 миллионов раз на каждую секунду работы платы. Из двух формул сами собой получаются пульсации, провалы и выбросы.</p></div>
+<div><h2>Регулятор: шаг 10 мкс</h2><div class="pid" id="pid"></div>
+<p style="margin-top:12px" id="e3"></p></div>
+</div></section>
+
+<section class="last"><div class="in">
+<h2>Модель помогает, но проверяет плата</h2>
+<p>Провал при подключении 5 Ом к выходу 5 В. Красное посчитано здесь, чёрное снято осциллографом.</p>
+<div class="cmp" id="cmp"></div>
+<p>Модель верно показала, какой вариант лучше и во сколько раз, но на плате оба провала вышли примерно втрое глубже. В модели нет звона на ключе, помех, сопротивления проводов и точной ёмкости конденсаторов. Поэтому она подсказывает, в какую сторону крутить коэффициенты, а не обещает вольты.</p>
+</div></section>
+
+<script>
+/* ===== Модель: силовая часть + регулятор из power.c ===== */
+const DT=20e-9,TS=10e-6,NP=500,DEC=10,SPP=NP/DEC;
+const T_ON=4e-3,T_OFF=14e-3,T_END=24e-3,NPER=Math.round(T_END/TS);
+const DEF={vset:5,vin:20,L:47,C:350,R:5,kp:3.64,ki:12566,kd:263,reg:3};
+function simulate(p){
+  const L=p.L*1e-6,C=p.C*1e-6,ESR=.1,RDS=.03,VF=.45,RL=.08,VN=20,IDLE=1000;
+  const lsb=3.3/4095/(10/43),fd=5000,Tf=1/(2*Math.PI*fd),ca=Tf/(Tf+TS),cd=1/(Tf+TS);
+  const PRE=2000,N=NPER*SPP;
+  const o={i:new Float32Array(N),v:new Float32Array(N),s:new Float32Array(N),on:new Uint8Array(N)};
+  for(const k of['y','P','I','D','u','du','al','tr'])o[k]=new Float32Array(NPER);
+  let sd=7;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return(sd+.5)/4294967296};
+  const gauss=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.2831853*rnd());
+  let iL=0,vC=p.vset,I=-p.vset*.7,D=0,yp=p.vset,df=.02,pre=20,c1=20,c4=500,persist=0,acc=0;
+  const h=new Float64Array(8).fill(p.vset);let hi=0;const vr=p.vset;
+  for(let n=-PRE;n<NPER;n++){
+    const t=n*TS,R=(t>=T_ON-1e-9&&t<T_OFF-1e-9)?1/(1/p.R+1/IDLE):IDLE,kR=1/(1+ESR/R);
+    c1=pre;
+    for(let k=0;k<NP;k++){
+      const tick=k*2,on=tick<c1;
+      let vo=(vC+ESR*iL)*kR;
+      const vs=on?p.vin-iL*RDS:(iL>0?-VF:vo);
+      iL+=(vs-iL*RL-vo)/L*DT;if(!on&&iL<0)iL=0;
+      vo=(vC+ESR*iL)*kR;vC+=(iL-vo/R)/C*DT;
+      if(n>=0&&k%DEC===0){const j=n*SPP+k/DEC;o.i[j]=iL;o.v[j]=vo;o.s[j]=vs;o.on[j]=on?1:0}
+      if(tick===c4){
+        const y=Math.max(0,Math.min(4095,Math.round(vo/lsb+1.5*gauss())))*lsb;
+        let al=0,trg=0,P=0,u,duty;
+        if(p.reg===0&&n>=0){duty=acc/500;u=duty*VN;I=0;D=0}
+        else{
+          if(p.reg>=2||p.reg===0){
+            const dc=Math.max(vr/VN,.02);
+            if(p.reg===3){
+              let a=y,b=0;for(let q=1;q<4;q++)a+=h[(hi+8-q)%8];for(let q=4;q<8;q++)b+=h[(hi+8-q)%8];
+              a/=4;b/=4;
+              if(vr-a>.1&&b-a>.03&&df<.85*dc)persist++;else persist=0;
+              if(persist===2){df=dc;if(I<0)I=0;trg=1}
+            }
+            al=Math.min(1,Math.max(0,(.85-df/dc)/.25));
+          }
+          h[hi]=y;hi=(hi+1)%8;
+          const kp=p.kp+al*(5-p.kp),ki=p.ki+al*(2000-p.ki),kd=(1-al)*p.kd*1e-6,e=vr-y;
+          P=kp*e;D=ca*D-kd*cd*(y-yp);yp=y;
+          const up=vr+P+I+D;
+          if(!((up>=.9*VN&&e>0)||(up<=0&&e<0)))I=Math.max(-VN,Math.min(VN,I+ki*TS*e));
+          u=vr+P+I+D;duty=Math.min(.9,Math.max(0,u/VN));df+=.02*(duty-df);
+          if(n>=-500&&n<0)acc+=duty;
+        }
+        pre=Math.round(duty*1000);
+        let c=pre>=500?pre>>1:(pre+1000)>>1;c=Math.max(60,Math.min(939,c-56));c4n=c-c%2;
+        if(n>=0){o.y[n]=y;o.P[n]=P;o.I[n]=I;o.D[n]=D;o.u[n]=u;o.du[n]=duty;o.al[n]=al;o.tr[n]=trg}
+      }
+    }
+    c4=c4n;
+  }
+  /* итоги */
+  const a=Math.round(T_ON/TS)*SPP,b=Math.round(T_OFF/TS)*SPP;let lo=1e9,hiV=-1e9,m=1e9,M=-1e9,back=a;
+  for(let j=0;j<a;j++){m=Math.min(m,o.v[j]);M=Math.max(M,o.v[j])}
+  for(let j=a;j<b;j++){lo=Math.min(lo,o.v[j]);if(Math.abs(o.v[j]-vr)>.1)back=j}
+  for(let j=b;j<N;j++)hiV=Math.max(hiV,o.v[j]);
+  o.dip=vr-lo;o.over=hiV-vr;o.rip=M-m;o.back=back>b-SPP*20?null:(back-a)/SPP*TS*1e3;o.p={...p};return o;
+}
+let c4n=500;
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),f=(x,d=2)=>(Math.abs(x)<.5*10**-d?0:x).toFixed(d).replace('.',',').replace('-','−');
+const S=[['vset','Уставка',3,12,.5,1,'В'],['R','Нагрузка',2,50,.5,1,'Ом'],['vin','Вход',12,28,.5,1,'В'],['L','Дроссель',10,150,1,0,'мкГн'],['C','Ёмкость на выходе',50,1500,10,0,'мкФ'],['kp','Kp',0,12,.02,2,''],['ki','Ki',0,60000,2,0,''],['kd','Kd ×10⁻⁶',0,1000,1,0,'']];
+$('sl').innerHTML=S.map(([k,n,a,b,s])=>`<label for="s_${k}">${n} <output id="o_${k}"></output><input type="range" id="s_${k}" min="${a}" max="${b}" step="${s}" value="${DEF[k]}"></label>`).join('');
+$('pid').innerHTML=[['Уставка','v'],['P: ошибка сейчас','P'],['I: накоплено','I'],['D: скорость','D'],['Сумма','u']].map(([n,k])=>`<span>${n}</span><i><u id="b_${k}"></u></i><b id="n_${k}"></b>`).join('');
+let p={...DEF},o,ghost=null,t=T_ON-3e-5,run=!matchMedia('(prefers-reduced-motion:reduce)').matches,spd=0,off=0,offL=0,timer=0;
+const SP=[TS/1.6,1e-3,3e-3];
+function read(){for(const[k,,,,,d,u]of S){p[k]=+$('s_'+k).value;$('o_'+k).textContent=f(p[k],d)+(u?' '+u:'')}
+  p.reg=+document.querySelector('[name=reg]:checked').value;spd=+document.querySelector('[name=spd]:checked').value}
+function calc(){read();o=simulate(p);
+  const set=(i,x)=>$(i).firstChild.textContent=x;
+  set('rd',f(o.dip)+' В');set('ro',o.over>0?f(o.over)+' В':'нет');set('rs',f(o.rip*1e3,0)+' мВ');set('rt',o.back===null?'не успел':f(o.back)+' мс');
+  $('tvin').textContent=f(p.vin,p.vin%1?1:0)+' В';$('tl').textContent='Дроссель '+p.L+' мкГн';$('tc').textContent=p.C+' мкФ';drawMac();show()}
+function later(){read();clearTimeout(timer);timer=setTimeout(calc,60)}
+function ctx(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='500 14px "Exo 2",system-ui,sans-serif';g.lineJoin='round';return[g,w,h]}
+const RED='#a50f1b',INK='#1b1516',COP='#a85f00',GR='#e2d8d8',SOFT='#6a5c5d',X0=46;
+/* общий вид рисуется один раз в буфер, курсор поверх */
+let buf=document.createElement('canvas'),rng=[0,1];
+function drawMac(){const c=$('mac'),[g,w,h]=ctx(c),W=w-X0,H=h*.68;
+  let lo=1e9,hi=-1e9;for(const q of ghost?[o,ghost]:[o])for(let j=0;j<q.v.length;j+=5){lo=Math.min(lo,q.v[j]);hi=Math.max(hi,q.v[j])}
+  lo=Math.min(lo,p.vset-.5);hi=Math.max(hi,p.vset+.4);const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+  const Y=v=>8+(hi-v)/(hi-lo)*(H-16),X=x=>X0+x/T_END*W;
+  g.fillStyle='#f6eeee';g.fillRect(X(T_ON),0,X(T_OFF)-X(T_ON),h-20);
+  const st=[.1,.2,.5,1,2,5].find(s=>(hi-lo)/s<=6)||10;g.strokeStyle=GR;g.fillStyle=SOFT;g.textAlign='right';g.textBaseline='middle';
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){g.beginPath();g.moveTo(X0,Y(v));g.lineTo(w,Y(v));g.stroke();g.fillText(f(v,1),X0-6,Y(v))}
+  const line=(q,col,al)=>{g.fillStyle=col;g.globalAlpha=al;const n=q.v.length;let py=null;for(let x=0;x<W;x++){let a=1e9,b=-1e9;const e=Math.min(n,Math.ceil((x+1)/W*n));for(let j=Math.floor(x/W*n);j<e;j++){const z=q.v[j];if(z<a)a=z;if(z>b)b=z}
+    let y1=Y(b),y2=Y(a);const s1=y1,s2=y2;if(py){if(py[1]<y1)y1=py[1];if(py[0]>y2)y2=py[0]}py=[s1,s2];g.fillRect(X0+x,y1-1,1.2,y2-y1+2)}g.globalAlpha=1};
+  if(ghost)line(ghost,'#8d7f80',.55);line(o,RED,1);
+  g.textAlign='left';g.fillStyle=INK;g.fillText('Нагрузка '+f(p.R,p.R%1?1:0)+' Ом включена',X(T_ON)+8,16);
+  const y0=h-24,hh=h-24-H-8,dY=d=>y0-d*hh;g.strokeStyle=GR;g.beginPath();g.moveTo(X0,y0);g.lineTo(w,y0);g.stroke();
+  g.fillStyle=INK;for(let x=0;x<W;x++){let a=1,b=0;const s=Math.floor(x/W*NPER),e=Math.max(s+1,Math.ceil((x+1)/W*NPER));for(let j=s;j<e&&j<NPER;j++){a=Math.min(a,o.du[j]);b=Math.max(b,o.du[j])}g.fillRect(X0+x,dY(b)-1,1.2,(b-a)*hh+2)}
+  g.fillStyle=SOFT;g.textAlign='right';g.fillText('ШИМ',X0-6,y0-hh/2);g.textBaseline='alphabetic';g.textAlign='center';
+  for(let m=0;m<=20;m+=4)g.fillText(m+' мс',Math.max(X0+14,X(m*1e-3)),h-4);
+  buf.width=c.width;buf.height=c.height;buf.getContext('2d').drawImage(c,0,0)}
+function cursor(){const c=$('mac'),g=c.getContext('2d'),r=devicePixelRatio||1;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(buf,0,0);g.setTransform(r,0,0,r,0,0);
+  const x=X0+t/T_END*(c.clientWidth-X0);g.fillStyle='#2467d6';g.fillRect(x-1,0,2,c.clientHeight-20);g.beginPath();g.moveTo(x-7,0);g.lineTo(x+7,0);g.lineTo(x,10);g.fill()}
+function drawMic(){const[g,w,h]=ctx($('mic')),W=w-X0,c=spd?Math.floor(t/TS)*TS+TS/2:t,t0=c-2.5*TS,n=o.v.length,j0=Math.floor(t0/TS*SPP),J=5*SPP;
+  const X=j=>X0+(j-t0/TS*SPP)/J*W;g.fillStyle=GR;
+  for(let k=Math.ceil(t0/TS);k*TS<t0+5*TS;k++)g.fillRect(X(k*SPP),0,1,h);
+  const lane=(a,y,H,lo,hi,col,name,un,d)=>{const Y=v=>y+H-(v-lo)/(hi-lo)*H;g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();let s=0;for(let j=j0;j<=j0+J+1;j++){if(j<0||j>=n)continue;const x=Math.max(X0,Math.min(w,X(j)));s++?g.lineTo(x,Y(a[j])):g.moveTo(x,Y(a[j]))}g.stroke();
+    g.fillStyle=SOFT;g.textAlign='right';g.textBaseline='middle';g.fillText(f(hi,d),X0-6,y+6);g.fillText(f(lo,d),X0-6,y+H-4);
+    g.textAlign='left';g.fillStyle=col;const tw=g.measureText(name).width;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(X0+4,y-17,tw+8,17);g.fillStyle=col;g.fillText(name,X0+8,y-8)};
+  let mi=0,a=1e9,b=-1e9;for(let j=Math.max(0,j0);j<Math.min(n,j0+J);j++){mi=Math.max(mi,o.i[j]);a=Math.min(a,o.v[j]);b=Math.max(b,o.v[j])}
+  const im=[.5,1,2,4,8,16].find(z=>z>=mi)||32,z=[.1,.2,.5,1,2,5,10].find(q=>b-a<q*.8)||20,mid=Math.round((a+b)/2/(z/4))*(z/4),H=(h-66)/3;
+  lane(o.s,20,H,-1,p.vin,INK,'Узел после ключа, В','',0);lane(o.i,42+H,H,0,im,COP,'Ток дросселя, А','',1);lane(o.v,64+2*H,H,mid-z/2,mid+z/2,RED,'Выход, В','',2);
+  g.fillStyle='#2467d6';g.fillRect(X(c/TS*SPP)-1,0,2,h)}
+function show(){if(!o)return;const per=Math.max(0,Math.min(NPER-1,Math.floor(t/TS))),j=Math.max(0,Math.min(o.v.length-1,Math.floor(t/TS*SPP)));
+  const on=o.on[j],i=o.i[j],v=o.v[j],ld=t>=T_ON&&t<T_OFF,slow=spd===0,du=o.du[Math.max(0,per-1)];
+  let iav=i;if(!slow){iav=0;for(let q=0;q<SPP;q++)iav+=o.i[per*SPP+q]/SPP}
+  const kc=slow?on:du>.4;$('key').setAttribute('y2',kc?80:58);$('key').setAttribute('x2',kc?232:222);$('tkey').textContent=slow?(on?'включён':'выключен'):'100 кГц';
+  $('lsw').setAttribute('x2',ld?800:782);$('lsw').setAttribute('y2',ld?132:128);
+  const wid=x=>x<.01?0:Math.min(11,5+x*2.2);
+  $('fon').style.strokeWidth=wid(iav);$('fof').style.strokeWidth=wid(iav);$('fon').style.opacity=slow?+on:Math.min(1,du*2);$('fof').style.opacity=slow?+!on:1-du;
+  $('flo').style.strokeWidth=wid(ld?v/p.R:0);$('fon').style.strokeDashoffset=$('fof').style.strokeDashoffset=-off;$('flo').style.strokeDashoffset=-offL;
+  $('til').textContent=f(iav)+' А';$('tvo').textContent=f(v)+' В';$('tr').textContent=ld?f(v/p.R)+' А':'выключена';$('tdu').textContent=f(o.du[per]*100,1)+' %';$('tad').textContent=f(o.y[per])+' В';
+  const vs=o.s[j],di=(vs-i*.08-v)/(p.L*1e-6)*DT,il=ld?v/p.R+v/1000:v/1000,dv=(i-il)/(p.C*1e-6)*DT;
+  const num=(x,u)=>(x<0?'−':'+')+f(Math.abs(x),2)+u;
+  $('e1').innerHTML=`(${f(vs,1)} − ${f(i*.08)} − ${f(v)}) / ${p.L} мкГн · 20 нс = <b>${num((!on&&i<=0?0:di)*1e3,' мА')}</b>`;
+  $('e2').innerHTML=`(${f(i)} − ${f(il)}) / ${p.C} мкФ · 20 нс = <b>${num(dv*1e6,' мкВ')}</b>`;
+  const T={v:p.vset,P:o.P[per],I:o.I[per],D:o.D[per],u:o.u[per]};if(!p.reg)T.v=0;
+  for(const k in T){const x=T[k],q=Math.min(50,Math.abs(x)/20*50),s=$('b_'+k).style;s.width=q+'%';s.left=(x<0?50-q:50)+'%';$('n_'+k).textContent=f(x)+' В'}
+  const al=o.al[per];$('e3').textContent=p.reg?`Сумма ÷ 20 В = ключ включён ${f(o.du[per]*100,1)} % периода. `+(p.reg===1?'Коэффициенты всегда одни.':al>.99?'Работает набор для слабой нагрузки.':al<.01?'Работает набор для обычной нагрузки.':'Наборы коэффициентов смешаны, идёт переход.'):`Регулятора нет: ключ всегда включён ${f(o.du[per]*100,1)} % периода.`;
+  $('tslow').textContent=slow?'замедлено в 160 000 раз':'';drawMic();cursor()}
+let last=0;function tick(n){const d=Math.min(.05,(n-last)/1e3);last=n;if(run&&o){t+=SP[spd]*d;if(t>=T_END)t=0;const j=Math.floor(t/TS*SPP);off+=Math.min(5,o.i[j]||0)*70*d;if(t>=T_ON&&t<T_OFF)offL+=Math.min(5,o.v[j]/p.R)*70*d;show()}requestAnimationFrame(tick)}
+const setRun=x=>{run=x;$('play').textContent=run?'Пауза':'Пуск'};
+$('play').onclick=()=>setRun(!run);
+$('gon').onclick=()=>{t=T_ON-(spd?4e-4:2e-5);show()};$('gof').onclick=()=>{t=T_OFF-(spd?4e-4:2e-5);show()};
+$('keep').onclick=()=>{ghost=ghost?null:o;$('keep').textContent=ghost?'Убрать серую кривую':'Запомнить кривую';drawMac();show()};
+$('reset').onclick=()=>{for(const[k]of S)$('s_'+k).value=DEF[k];$('rg3').checked=true;calc()};
+$('sl').oninput=later;document.querySelectorAll('[name=reg]').forEach(e=>e.onchange=calc);document.querySelectorAll('[name=spd]').forEach(e=>e.onchange=()=>{read();show()});
+let drag=false;const mv=e=>{const r=$('mac').getBoundingClientRect();t=Math.max(0,Math.min(T_END-1e-6,(e.clientX-r.left-X0)/(r.width-X0)*T_END));show()};
+$('mac').onpointerdown=e=>{drag=true;$('mac').setPointerCapture(e.pointerId);mv(e)};$('mac').onpointermove=e=>drag&&mv(e);$('mac').onpointerup=$('mac').onpointercancel=()=>drag=false;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();setRun(!run)}});
+calc();setRun(run);
+const ro=new ResizeObserver(()=>{drawMac();show()});ro.observe($('mac'));document.fonts?.ready.then(()=>{drawMac();show()});
+const m3=o.dip,m2=simulate({...DEF,reg:2}).dip,rows=[['Два набора + быстрый переход',m3,.68],['Два набора без быстрого перехода',m2,2.4]],mx=2.6;
+$('cmp').innerHTML=rows.map(([n,a,b])=>`<span>${n}</span><div><div><i style="width:${a/mx*75}%"></i>${f(a)} В модель</div><div class="m"><i style="width:${b/mx*75}%"></i>${f(b)} В плата</div></div>`).join('');
+requestAnimationFrame(n=>{last=n;tick(n)});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

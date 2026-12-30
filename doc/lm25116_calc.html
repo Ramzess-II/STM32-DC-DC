@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор LM25116</title>
+<meta name="claude:search" content="Калькулятор обвязки понижающего синхронного DC-DC на LM25116: вводишь вход, выход и ток, получаешь схему с номиналами, список деталей, проверки, частотную характеристику и потери. Любой номинал можно заменить своим. Аналог Excel-калькулятора TI Quick Start и WEBENCH. Светло-серая страница, чёрная шапка, оранжевый акцент.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pan:light-dark(#fff,#1f2124);--ink:light-dark(#0d0e10,#eceef0);--soft:light-dark(#565a60,#a4a9b0);--line:light-dark(#c9ccd1,#3a3e44);--or:#ff4f00;--ort:light-dark(#b83800,#ff8a55);--okc:light-dark(#0d0e10,#eceef0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.in{max-width:1300px;margin:auto;padding-inline:max(16px,2.5vw)}
+header{background:#0d0e10;color:#fff;padding:20px 0}
+header .in{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(30px,3.4vw,42px);line-height:1.05;font-weight:500;margin:0}
+h2{font-size:26px;line-height:1.15;font-weight:500;margin:0 0 14px}
+h3{font-size:16px;font-weight:600;margin:0 0 6px}
+section{padding-block:26px}
+p{margin:0 0 10px;max-width:72ch}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 16px;font:500 16px Geist,system-ui,sans-serif;border:1.5px solid currentColor;border-radius:3px;background:none;color:inherit;cursor:pointer}
+button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+button:disabled{opacity:.45;cursor:default}button.on{background:var(--or);border-color:var(--or);color:#0d0e10}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 18px;align-items:end}
+.f label{font-size:15px;color:var(--soft);line-height:1.25}
+input,select{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;font:500 18px Geist,system-ui,sans-serif;color:var(--ink);background:var(--pan);border:1.5px solid var(--line);border-radius:3px}
+select{font-size:16px}
+input::placeholder{color:var(--soft);opacity:1;font-weight:400}input.bad{border-color:var(--or)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+summary::-webkit-details-marker{display:none}summary::before{content:"+";font-size:22px;width:18px}details[open]>summary::before{content:"−"}
+.sch{background:var(--pan);padding:14px 0}
+.scroll{overflow-x:auto}
+#sv{display:block;width:100%;min-width:900px;height:auto}
+#sv .w{fill:none;stroke:var(--ink);stroke-width:2}
+#sv .b{fill:var(--pan);stroke:var(--ink);stroke-width:2}
+#sv .d{fill:var(--ink)}
+#sv text{font:500 15px Geist,system-ui,sans-serif;fill:var(--ink)}
+#sv .n{fill:var(--soft);font-weight:400}
+#sv .v{fill:var(--ort);font-size:17px;font-weight:600}
+#sv [data-k]{cursor:pointer}#sv [data-k]:hover .v{text-decoration:underline}
+.key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 20px}
+.key div{font-size:15px;color:var(--soft);line-height:1.3}.key b{display:block;font-size:clamp(24px,2.8vw,34px);line-height:1.15;font-weight:500;color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 40px}
+#chk{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+#chk li{break-inside:avoid;padding:9px 0 9px 34px;position:relative;border-bottom:1px solid var(--line)}
+#chk li::before{content:"✓";position:absolute;left:4px;font-weight:600}
+#chk li.w{background:var(--or);color:#0d0e10;padding-right:10px}#chk li.w::before{content:"!";left:13px;font-weight:600}
+#chk b{font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;font-size:15px;color:var(--soft);padding:6px 10px 6px 0;border-bottom:2px solid var(--ink)}
+td{padding:6px 14px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.35}
+td.c{font-weight:600;white-space:nowrap}td .q{display:flex;align-items:center;gap:8px;width:150px}
+td .q input{height:40px;margin:0;flex:1}td input.set{border-color:var(--or);border-width:2px}
+td .q input::placeholder{color:var(--ink);opacity:1}
+td.s{font-size:15px;color:var(--soft)}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0}
+.bar>div{display:flex;height:34px}.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin:10px 0}.leg i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+#bode{display:block;width:100%;height:400px}#bode text{font:400 14px Geist,system-ui,sans-serif;fill:var(--soft)}
+footer{background:#0d0e10;color:#d6d9dd;padding:26px 0}footer a{color:#ff8a55}footer p{max-width:90ch}
+@media(max-width:900px){.f{grid-template-columns:repeat(3,minmax(0,1fr))}.key{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}#chk{columns:1}}
+@media(max-width:600px){.f,.key{grid-template-columns:repeat(2,minmax(0,1fr))}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em}.stack td::before{content:attr(data-l);float:left;width:6.6em;margin-left:-7em;color:var(--soft);font-weight:400;white-space:normal}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Калькулятор LM25116</h1>
+<div class="btns"><button type="button" id="p_own">Свой расчёт</button><button type="button" id="p_ds">Пример из даташита</button><button type="button" id="p_my">Пример: плата с STM32</button></div></div></header>
+<main>
+<section class="in"><p id="hint">Введи вход, выход и ток. Серые числа калькулятор подобрал сам, поверх любого можно вписать своё. Транзисторы пока условные: впиши Rds и Qg своих, от них зависят потери и питание драйвера.</p><div class="f" id="fa"></div>
+<details id="more"><summary>Транзисторы, конденсаторы, петля и защита</summary><div class="f" id="fb"></div></details><p id="note" hidden>Для этой платы ESR, заряд затвора и фронты взяты примерно: измеренных нет. Rfb1 эквивалентный, с учётом тока, который МК подмешивает в FB.</p></section>
+<div class="sch"><div class="in"><div class="scroll"><svg id="sv" viewBox="0 0 1240 640" role="img" aria-label="Схема преобразователя на LM25116 с рассчитанными номиналами"></svg></div></div></div>
+<section class="in"><div class="key" id="key"></div></section>
+<section class="in"><h2 id="ch">Проверки</h2><ul id="chk"></ul></section>
+<section class="in"><h2>Детали</h2>
+<p>Впиши в «Ставлю» то, что есть в ящике, и всё остальное пересчитается под этот номинал. Пустое поле берёт ближайший стандартный.</p>
+<table class="stack"><thead><tr><th>Деталь</th><th>Расчёт</th><th>Ставлю</th><th>Формула</th><th>На что смотреть</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="btns" style="margin-top:16px"><button type="button" id="p_new">Начать заново</button><button type="button" id="p_no">Очистить «Ставлю»</button><button type="button" id="copy">Скопировать список деталей</button></div></section>
+<section class="in two"><div><h2>Устойчивость петли</h2><p id="bt"></p><svg id="bode" role="img" aria-label="Усиление и запас по фазе от частоты"></svg></div>
+<div><h2>Потери при полном токе</h2><p id="lt"></p><div id="loss"></div><div class="leg" id="leg"></div><p id="ln"></p></div></section>
+</main>
+<footer><div class="in">
+<p>Формулы взяты из Excel-калькулятора TI «LM(2)5116 Quick Start Component Calculator» v1.2 (<a href="https://www.ti.com/tool/LM5116-5116WG-25116DESIGN-CALC">страница TI</a>) и из даташита LM25116, SNVS509F. Порог тока при VCCX 4,5–5,8 В взят из даташита, 122 мВ; в Excel стоит 125 мВ.</p>
+<p>Добавлено к Excel: подбор стандартных номиналов, реальный порог тока при любом Cramp, потери в ключах, шунте и дросселе. Потери оценочные: нагрев дросселя от перемагничивания и мёртвое время не учтены. Страница не продукт TI; перед заказом платы сверь результат с даташитом.</p>
+</div></footer>
+<script>
+/* ===== Расчёт. Единицы СИ. exact=true: без округления, как в Excel TI ===== */
+const E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2],E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1],E6=[1,1.5,2.2,3.3,4.7,6.8],E96=Array.from({length:96},(_,i)=>+(10**(i/96)).toFixed(2)),SH=[1,1.5,2,2.5,3,4,5,6,7,8,9];
+function std(v,S,m=0){if(!(v>0)||!isFinite(v))return v;const e=Math.floor(Math.log10(v)),c=[];for(const k of[e-1,e,e+1])for(const s of S)c.push(+(s*10**k).toPrecision(4));
+  if(m>0)return c.find(x=>x>=v*.9999);if(m<0)return c.filter(x=>x<=v*1.0001).pop();return c.reduce((a,b)=>Math.abs(Math.log(b/v))<Math.abs(Math.log(a/v))?b:a)}
+const REF=1.215,GM=5e-6,CX={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div:(a,b)=>{const d=b[0]**2+b[1]**2;return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]}};
+/* пустые поля: разумные значения под заданные вход, выход и ток */
+function auto(g){const q={...g},d=(k,v)=>{if(q[k]===undefined||Number.isNaN(q[k]))q[k]=v};
+  d('fsw',Math.max(5e4,Math.round(Math.min(250e3,.75*(q.vmin-q.vo)/(q.vmin*580e-9),.75*q.vo/(q.vmax*100e-9))/1e4)*1e4));
+  d('rip',.3);d('marg',.3);d('vccx',0);d('rh',.01);d('rl',.01);d('dcr',+(.008*q.vo/q.io).toPrecision(2));d('qh4',1e-8);d('qh10',2.2e-8);d('ql4',1e-8);d('ql10',2.2e-8);d('tr',1.5e-8);d('tf',1.5e-8);d('ta',50);
+  d('fc',Math.round(q.fsw/15/100)*100);d('co2',0);d('co1',std(q.io/2/(2*Math.PI*q.fc*.03*q.vo),E6,1));d('esr',+(.3/(2*Math.PI*q.fc*(q.co1+q.co2))).toPrecision(1)>.01?.01:+(.3/(2*Math.PI*q.fc*(q.co1+q.co2))).toPrecision(1));
+  d('uvlo',+Math.max(.9*q.vmin,(q.vmin+q.vo)/2).toPrecision(3));d('tss',Math.max(5e-3,+(3*q.vo*(q.co1+q.co2)/(q.io*q.marg||q.io)).toPrecision(2)));return q}
+function compute(q,ov={},exact=false){
+  const r={calc:{},use:{}},{vo,vmin,vmax,io}=q;
+  const put=(k,c,s)=>{r.calc[k]=c;return r.use[k]=ov[k]>0?ov[k]:exact?c:s};
+  const uv=q.uvlo>0,rds=q.sense==='rds';
+  const VCC=q.vccx<4.5?7.4:q.vccx,VCS=q.vccx>=4.5&&q.vccx<=5.8?.122:.11;
+  r.VCC=VCC;r.VCS=VCS;r.ilim=io*(1+q.marg);
+  let c=(1/q.fsw-450e-9)/284e-12;const RT=put('RT',c,std(c,E96)),fsw=1/(RT*284e-12+450e-9),T=1/fsw;r.fsw=fsw;
+  c=vo*(vmax-vo)/(io*q.rip*fsw*vmax);const L=put('L',c,std(c,E12)),I=r.ilim,X=vo*T/L;
+  const rip=v=>vo*(v-vo)/(L*fsw*v);r.rip=rip(vmax);
+  const half=X/2*(1-vo/vmin);
+  c=vo<=5?VCS/(I-half+X*(1+(5-vo)/vmin)/(1+(5-vo)/vmax)):vo>7.5?VCS/(I+X):VCS/(I-half+X);
+  const RsC=put('Rs',c,std(c,SH,-1));
+  let Rs=RsC;
+  if(rds){const g=1e4*q.rl/10/c-1e3;const Rg=put('Rg',g,g>0?std(g,E96):g);Rs=q.rl*1e4/(1e3+Rg)/10}
+  r.Rs=Rs;const Ri=10*Rs;
+  const Iosc=vo/3*1e-5;
+  c=vo<=5?GM*L/Ri*(1+(5-vo)/vmax):vo>7.5?Iosc*L/vo/Ri:GM*L/Ri*(1+(5-vo)/vmin);
+  const Cr=put('Cramp',c,std(c,E12)),vn=(vmin+vmax)/2;
+  let ios=25e-6;
+  if(vo>7.5){const vr=vo/vn*((vn-vo)*GM+Iosc)*T/(exact?Iosc*L/vo/Ri:Cr);c=(VCC-vr)/(Iosc-25e-6);const Rr=put('Rramp',c,std(c,E24));if(Rr>0)ios+=VCC/Rr}
+  /* порог тока с реальными деталями: Ri*Iдол + рампа = порог */
+  r.lim=v=>{const ton=vo/v*T;return(VCS*10-(GM*(v-vo)+ios)*ton/Cr)/Ri+rip(v)/2};
+  r.isc=VCS*10/Ri;r.isat=Math.max(r.isc+vmax*100e-9/L,io+r.rip/2);
+  /* выход */
+  const Co=q.co1+q.co2;r.Co=Co;r.dvo=r.rip*Math.hypot(q.esr,1/(8*fsw*Co));
+  const Rf1=put('Rfb1',1210,1210);c=Rf1*(vo/REF-1);const Rf2=put('Rfb2',c,std(c,E96));r.vreal=REF*(1+Rf2/Rf1);
+  /* UVLO */
+  const Cft=put('Cft',1e-6,1e-6);
+  if(uv){const m=Math.max(102e3,500*vmax),R2=put('Ruv2',m,std(m,E96,1));c=REF*R2/(q.uvlo+5e-6*R2-REF);const R1=put('Ruv1',c,std(c,E96));
+    r.von=REF+R2*(REF/R1-5e-6);r.vpin=(vmax/R2+5e-6)/(1/R1+1/R2);const p=R1*R2/(R1+R2);r.toff=-p*Cft*Math.log(1-REF*(R1+R2)/(vmax*R1))}
+  else r.toff=Cft*REF/5e-6;
+  r.ton=255*T;
+  /* питание затворов */
+  const Q=(a,b,v)=>a+(v-4.5)*(b-a)/5.5,qg=v=>[Q(q.qh4,q.qh10,v),Q(q.ql4,q.ql10,v)],[qh,ql]=qg(VCC),st=qg(7.4);
+  c=(qh+ql)/.1;put('Cvcc',c,std(Math.max(c,1e-6),E6,1));c=qh/.1;put('Chb',c,std(Math.max(c,1e-7),E6,1));
+  r.iccs=(st[0]+st[1])*fsw+1e-3;r.icc=(qh+ql)*fsw+1e-3;
+  c=r.ilim/2/fsw;const Cin=put('Cin',c,std(c,E6,1));r.dvi=io/(4*fsw*Cin);
+  /* диодная эмуляция */
+  const hot=q.rl*(1+.005*123);c=(rds?3*hot:RsC+3*hot)*q.rip/2*I/45e-6;if(!q.dem)put('Rdem',c,std(c,E24));
+  /* коррекция */
+  const Gm=1/Ri;r.fmod=Gm/(2*Math.PI*Co);
+  c=2*Math.PI*q.fc*Rf2*Co/Gm;const Rc=put('Rcomp',c,std(c,E24));
+  c=10/(2*Math.PI*q.fc*Rc);const Cc=put('Ccomp',c,std(c,E12,1));
+  c=Math.max(Co*q.esr/Rc,Cc/100);const Ch=put('Chf',c,std(c,E12));
+  r.fz=1/(2*Math.PI*Rc*Cc);
+  /* мягкий старт */
+  r.tmin=vo*Co/(I-io);c=1e-5*q.tss/REF;const Css=put('Css',c,std(c,E12,1));r.tss=Css*REF/1e-5;
+  /* петля (43)-(50) */
+  r.loop=v=>{const D=vo/v,Ro=vo/io,Ksl=GM*T/Cr,Vsl=ios*T/Cr,Se=((v-vo)*Ksl+Vsl)*fsw,Sn=v*Ri/L,Km=1/((D-.5)*Ri*T/L+(1-2*D)*Ksl+Vsl/v),Kd=1+Ro/(Km*Ri),wn=Math.PI*fsw,mc=Se/Sn,Qp=1/(Math.PI*(mc-.5)),
+    Av=Ro/(Ri*Kd),wp=Kd/(Co*Ro),wz=q.esr>0?1/(Co*q.esr):1e15,wzea=1/(Cc*Rc),wo=1/(Rf2*(Cc+Ch)),whf=(Ch+Cc)/(Rc*Ch*Cc),Kfb=Rf1/(Rf1+Rf2),wbw=2*Math.PI*3e6;
+    const at=f=>{const w=2*Math.PI*f,x=w/wn;let g=Av*Math.hypot(1,w/wz)/Math.hypot(1,w/wp)/Math.hypot(1-x*x,x/Qp),ph=Math.atan(w/wz)-Math.atan(w/wp)-Math.atan2(x/Qp,1-x*x);
+      const G=CX.div([1,w/wzea],CX.mul([0,w/wo],[1,w/whf])),d=CX.mul([1e-4,w/wbw],[1+G[0]/Kfb,G[1]/Kfb]),E=CX.div(G,[1+d[0],d[1]]);
+      return{db:20*Math.log10(g*Math.hypot(...E)),pm:(ph+Math.atan2(E[1],E[0]))*180/Math.PI+180}};
+    let a=1,b=fsw*2;for(let i=0;i<60;i++){const m=Math.sqrt(a*b);at(m).db>0?a=m:b=m}
+    return{at,fc:a,pm:at(a).pm,mc,Km,Q:Qp}};
+  /* потери (28)-(32) */
+  r.loss=v=>{const D=vo/v,i2=io*io;return{ho:D*i2*q.rh*1.3,sw:.5*v*io*(q.tr+q.tf)*fsw,lo:(1-D)*i2*q.rl*1.3,rs:rds?0:(1-D)*i2*RsC,dcr:i2*q.dcr,ic:(q.vccx<4.5?.006:.0016)*v+r.icc*(q.vccx<4.5?v:q.vccx)}};
+  r.fdc=(vmin-vo)/(vmin*580e-9);r.fton=vo/(vmax*100e-9);r.vn=vn;return r}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const FA=[['vmin','Вход мин., В',1],['vmax','Вход макс., В',1],['vo','Выход, В',1],['io','Ток нагрузки, А',1],['fsw','Частота, кГц',1e3],['rip','Пульсации тока, % от нагрузки',.01]];
+const FB=[['marg','Запас по току, %',.01],['vccx','VCCX, В (0 = не подключён)',1],['sense','Датчик тока',0,[['rs','Шунт Rs'],['rds','Rds(on) ключа']]],['rh','Rds верхнего, мОм',1e-3],['rl','Rds нижнего, мОм',1e-3],['dcr','DCR дросселя, мОм',1e-3],
+['qh4','Qg верхнего при 4,5 В, нКл',1e-9],['qh10','Qg верхнего при 10 В, нКл',1e-9],['ql4','Qg нижнего при 4,5 В, нКл',1e-9],['ql10','Qg нижнего при 10 В, нКл',1e-9],['tr','Фронт ключа, нс',1e-9],['tf','Спад ключа, нс',1e-9],
+['co1','Cout электролит, мкФ',1e-6],['esr','Его ESR, мОм',1e-3],['co2','Cout керамика, мкФ',1e-6],['fc','Полоса петли, кГц',1e3],['tss','Плавный старт, мс',1e-3],['uvlo','Порог включения, В (0 = нет)',1],
+['dem','Диодная эмуляция',0,[['','Выключена'],['1','Включена']]],['ta','Температура воздуха, °C',1]];
+const DS={mode:'ds',in:{vmin:7,vmax:42,vo:5,io:7,fsw:250,rip:40,marg:10,vccx:0,sense:'rs',rh:20,rl:20,dcr:5,qh4:7.5,qh10:18,ql4:7.5,ql10:18,tr:10,tf:12,co1:320,esr:.4,co2:0,fc:25,tss:1.2,uvlo:6.6,dem:'',ta:50},ov:{}};
+const MY={mode:'my',in:{vmin:16,vmax:24,vo:5,io:3,fsw:252,rip:30,marg:40,vccx:0,sense:'rs',rh:17.5,rl:17.5,dcr:40,qh4:28,qh10:63,ql4:28,ql10:63,tr:60,tf:45,co1:660,esr:50,co2:20,fc:10,tss:12,uvlo:6.8,dem:'',ta:30},
+ note:1,ov:{RT:12.4,L:47,Rs:10,Cramp:2200,Ruv1:20,Ruv2:100,Rfb1:3.21,Rfb2:10,Css:100,Cvcc:.1,Chb:.1,Cin:109,Rcomp:47,Ccomp:2700,Chf:27}};
+/* деталь: ключ, имя, единица, множитель, формула, подсказка */
+const PT=[['RT','RT, частота','кОм',1e3,'(1/fsw − 450 нс) / 284 пФ','1 %, вплотную к выводам RT и AGND'],
+['L','L, дроссель','мкГн',1e-6,'Vout·(Vmax − Vout) / (ΔI·fsw·Vmax)',r=>`Ток насыщения не ниже ${n(r.isat,3)} А`],
+['Rs','Rs, шунт','мОм',1e-3,'Vcs / (Iогр + поправка на пульсации)',r=>`${n(q.io**2*r.use.Rs*(1-q.vo/q.vmax),2)} Вт, выводы CS и CSG прямо к шунту`],
+['Rg','Rg, усиление датчика','Ом',1,'10 кОм·Rds / (10·Rs) − 1 кОм','Два одинаковых: к CS и к CSG'],
+['Cramp','Cramp, рампа','пФ',1e-12,'gm·L / (10·Rs) с поправкой на Vout','C0G, 5 %'],
+['Rramp','Rramp, к VCC','кОм',1e3,'(VCC − Vramp) / (Vout/3·10 мкА − 25 мкА)','Нужен только при выходе выше 7,5 В'],
+['Cin','Cin, вход','мкФ',1e-6,'Iогр / (2·fsw)',r=>`Ёмкость под напряжением, пульсации тока от ${n(q.io/2,2)} А, от ${n(q.vmax*1.25,2)} В`],
+['Cvcc','Cvcc, питание драйвера','мкФ',1e-6,'(Qверх + Qниз) / 0,1 В','Не меньше 0,47 мкФ, керамика у выводов'],
+['Chb','Chb, бутстреп','мкФ',1e-6,'Qверх / 0,1 В','Не меньше 0,1 мкФ, между HB и SW'],
+['Rfb1','Rfb1, делитель низ','кОм',1e3,'1,21 кОм даёт ток делителя 1 мА','1 %'],
+['Rfb2','Rfb2, делитель верх','кОм',1e3,'Rfb1·(Vout / 1,215 − 1)',r=>`1 %. На выходе будет ${n(r.vreal,4)} В`],
+['Rcomp','Rcomp, коррекция','кОм',1e3,'2π·Fc·Rfb2·Cout·10·Rs','5 %'],
+['Ccomp','Ccomp, коррекция','пФ',1e-12,'10 / (2π·Fc·Rcomp)','Это минимум, X7R'],
+['Chf','Chf, фильтр шума','пФ',1e-12,'наибольшее из Cout·ESR/Rcomp и Ccomp/100','C0G'],
+['Css','Css, плавный старт','нФ',1e-9,'10 мкА·tss / 1,215 В',r=>`Старт за ${n(r.tss*1e3,3)} мс, минимум ${n(r.tmin*1e3,3)} мс`],
+['Ruv2','Ruv2, UVLO верх','кОм',1e3,'не меньше 500·Vmax','1 %'],
+['Ruv1','Ruv1, UVLO низ','кОм',1e3,'1,215·Ruv2 / (Vвкл + 5 мкА·Ruv2 − 1,215)',r=>`Включение около ${n(r.von,3)} В`],
+['Cft','Cft, пауза при КЗ','мкФ',1e-6,'задаёт паузу между попытками',r=>`Работа ${n(r.ton*1e3,2)} мс, пауза ${n(r.toff*1e3,2)} мс`],
+['Rdem','Rdem, эмуляция диода','кОм',1e3,'(Rs + 3·Rds гор.)·ΔI/2 / 45 мкА','Без эмуляции диода; с ней DEMB на землю']];
+const n=(x,p=3)=>{if(!isFinite(x))return'—';let s=Math.abs(x)>=10**p?x.toFixed(0):(+x.toPrecision(p)).toString();return s.replace('.',',').replace('-','−')};
+const ENG=(x,U)=>{for(const[m,u]of U)if(Math.abs(x)>=m*.9995)return n(x/m)+' '+u;return n(x/U.at(-1)[0])+' '+U.at(-1)[1]};
+const fR=x=>ENG(x,[[1e6,'МОм'],[1e3,'кОм'],[1,'Ом'],[1e-3,'мОм']]),fC=x=>ENG(x,[[1e-6,'мкФ'],[1e-9,'нФ'],[1e-12,'пФ']]),fmt=(k,x)=>k==='L'?n(x*1e6)+' мкГн':k[0]==='C'?fC(x):fR(x);
+const OWN={mode:'own',in:Object.fromEntries([...FA,...FB].map(([k])=>[k,''])),ov:{}};Object.assign(OWN.in,{vmin:10,vmax:28,vo:5,io:3,sense:'rs'});
+let S=structuredClone(OWN),mine=null,q={},r;
+const num=s=>parseFloat(String(s).replace(',','.').replace(/\s/g,''));
+const good=s=>s&&s.in&&['vmin','vo','io'].every(k=>k in s.in);
+const pack=()=>({...S,mine:S.mode==='own'?null:mine});
+const save=()=>{try{localStorage.setItem('lm25116',JSON.stringify(pack()))}catch(e){}};
+const field=([k,l,m,o])=>`<label for="i_${k}">${l}${o?`<select id="i_${k}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`:`<input id="i_${k}" inputmode="decimal" autocomplete="off">`}</label>`;
+$('fa').innerHTML=FA.map(field).join('');$('fb').innerHTML=FB.map(field).join('');
+$('tb').innerHTML=PT.map(([k,nm,u,,f])=>`<tr id="r_${k}"><td data-l="Деталь">${nm}</td><td class="c" data-l="Расчёт" id="c_${k}"></td><td data-l="Ставлю"><span class="q"><input id="v_${k}" inputmode="decimal" autocomplete="off" aria-label="${nm}, ставлю, ${u}">${u}</span></td><td class="s" data-l="Формула">${f}</td><td class="s" data-l="Смотреть" id="h_${k}"></td></tr>`).join('');
+function fill(){for(const m of['own','ds','my'])$('p_'+m).classList.toggle('on',S.mode===m);$('hint').hidden=S.mode!=='own';$('note').hidden=!S.note;for(const[k]of[...FA,...FB])$('i_'+k).value=String(S.in[k]??DS.in[k]).replace('.',',');for(const[k]of PT)$('v_'+k).value=S.ov[k]?String(S.ov[k]).replace('.',','):''}
+let qp=null;
+function run(){let ok=true;q={};const MUST=['vmin','vmax','vo','io'];const zero={vccx:1,uvlo:1,esr:1,co2:1,dcr:1,marg:0,ta:1};
+  for(const[k,,m,o]of[...FA,...FB]){const e=$('i_'+k);if(o){q[k]=e.value;continue}if(e.value.trim()===''&&!MUST.includes(k)){e.classList.remove('bad');continue}const x=num(e.value),b=!(x>0||(x===0&&zero[k])||(k==='ta'&&isFinite(x)));e.classList.toggle('bad',b);if(b)ok=false;else q[k]=x*m}
+  if(ok&&q.vo<q.vmin){const g=auto(q);for(const[k,,m,o]of[...FA,...FB])if(!o&&!MUST.includes(k))$('i_'+k).placeholder=n(g[k]/m,4);q=g}
+  const bv=ok&&(q.vo<1.215||q.vo>=q.vmin||q.vmax<q.vmin);if(ok){$('i_vo').classList.toggle('bad',q.vo<1.215||q.vo>=q.vmin);$('i_vmax').classList.toggle('bad',q.vmax<q.vmin)}
+  if(!ok||bv||q.fsw>=2e6){$('ch').textContent='Проверь ввод';$('chk').innerHTML='<li class="w">'+(bv?(q.vmax<q.vmin?'Вход макс. меньше входа мин.':'Выход должен быть от 1,215 В и ниже минимального входа: LM25116 только понижает.'):'Заполни отмеченные поля числами больше нуля.')+''+(r?' Схема показывает прошлый расчёт.':'')+'</li>';if(qp)q=qp;return}
+  const ov={};for(const[k,,,m]of PT)if(S.ov[k]>0)ov[k]=S.ov[k]*m;
+  r=compute(q,ov);qp=q;draw()}
+function draw(){const cnt=Object.keys(S.ov).length;$('p_no').disabled=!cnt;$('p_no').textContent=cnt?`Очистить «Ставлю» (${cnt})`:'Своих номиналов нет';
+  for(const[k,,,m,,h]of PT){const on=k in r.calc&&!(k==='Rs'&&q.sense==='rds');$('r_'+k).hidden=!on;if(!on)continue;$('c_'+k).textContent=r.calc[k]>0?fmt(k,r.calc[k]):'не найти';const e=$('v_'+k);e.placeholder=r.use[k]>0?n(r.use[k]/m,4):'—';e.classList.toggle('set',S.ov[k]>0);$('h_'+k).textContent=typeof h==='function'?h(r):h}
+  /* проверки */
+  const lm=[r.lim(q.vmin),r.lim(q.vmax)],LP=[q.vmin,r.vn,q.vmax].map(r.loop),nm=LP[1],C=[],add=(ok,t)=>C.push([ok,t]),V=q.vccx>=4.5&&q.vccx<6?750e3:1e6,cr=r.use.Cramp/r.calc.Cramp,lmin=Math.min(...lm),mc=Math.min(...LP.map(l=>l.mc)),pmn=Math.min(...LP.map(l=>l.pm)),tj=q.ta+r.loss(q.vmax).ic*40.6;
+  add(q.vmax<=42&&q.vmin>=6,`<b>Вход ${n(q.vmin)}–${n(q.vmax)} В.</b> `+(q.vmax>42?'LM25116 держит 42 В, для большего нужен LM5116.':q.vmin<6?'Рабочий вход микросхемы от 6 В.':'В пределах 6–42 В.'));
+  add(r.fsw<=Math.min(r.fdc,r.fton,V)&&r.fsw>=5e4,`<b>Частота ${n(r.fsw/1e3)} кГц.</b> `+(r.fsw>r.fton?`Импульс короче 100 нс при ${n(q.vmax)} В, предел ${n(r.fton/1e3)} кГц.`:r.fsw>r.fdc?`При ${n(q.vmin)} В не хватит паузы 580 нс, предел ${n(r.fdc/1e3)} кГц.`:r.fsw>V?`Выше предела ${n(V/1e3)} кГц.`:r.fsw<5e4?'Ниже 50 кГц микросхема не рассчитана.':`Предел для этих напряжений ${n(Math.min(r.fdc,r.fton,V)/1e3,4)} кГц.`));
+  add(lmin>=q.io*1.1,`<b>Ограничение тока ${lmin>0?'от '+n(lmin)+' А':'мешает работе'}.</b> `+(lmin<q.io?'Меньше тока нагрузки: выход просядет. Уменьши Rs или проверь Cramp.':lmin<q.io*1.1?'Запаса почти нет, уменьши Rs.':`Нагрузка ${n(q.io)} А, запас ${n((lmin/q.io-1)*100,2)} %.`));
+  add(cr>.75&&cr<1.33,`<b>Cramp ${fC(r.use.Cramp)}.</b> `+(cr<=.75?`Мал для этих L и Rs, нужно около ${fC(r.calc.Cramp)}: ограничение сработает раньше.`:cr>=1.33?`Велик, нужно около ${fC(r.calc.Cramp)}: мало наклона рампы.`:'Рампа совпадает с током дросселя.'));
+  add(mc>.6,`<b>Субгармоники.</b> `+(mc>.6?`Наклона рампы хватает, mC = ${n(mc,2)}.`:`Мало наклона рампы (mC = ${n(mc,2)}): импульсы пойдут через один. Уменьши Cramp.`));
+  add(r.iccs<=.015,`<b>Ток VCC при старте ${n(r.iccs*1e3)} мА.</b> `+(r.iccs>.015?`Гарантировано только 15 мА: возьми ключи с меньшим Qg или снизь частоту.`:'Укладывается в гарантированные 15 мА.'));
+  add(pmn>=45&&nm.fc<=r.fsw/8,`<b>Запас по фазе от ${n(pmn,2)}°.</b> `+(pmn<45?'Мало: будет звон на скачке нагрузки. Снизь полосу или увеличь Ccomp.':nm.fc>r.fsw/8?`Срез ${n(nm.fc/1e3)} кГц слишком близко к частоте ШИМ.`:'Петля устойчива на всём диапазоне входа.'));
+  add(r.tss>r.tmin,`<b>Плавный старт ${n(r.tss*1e3)} мс.</b> `+(r.tss>r.tmin?`Больше минимума ${n(r.tmin*1e3)} мс.`:`Нужно больше ${n(r.tmin*1e3)} мс, иначе старт упрётся в ограничение тока.`));
+  add(r.use.Cvcc>=.47e-6&&r.use.Cvcc>=r.calc.Cvcc*.95&&r.use.Chb>=1e-7*.99&&r.use.Chb>=r.calc.Chb*.95,`<b>Cvcc ${fC(r.use.Cvcc)}, Chb ${fC(r.use.Chb)}.</b> `+(r.use.Cvcc<.47e-6||r.use.Cvcc<r.calc.Cvcc*.95||r.use.Chb<r.calc.Chb*.95||r.use.Chb<.99e-7?`Для этих затворов нужно от ${fC(Math.max(.47e-6,r.calc.Cvcc))} и ${fC(Math.max(1e-7,r.calc.Chb))}.`:'Затворам хватает заряда.'));
+  if(q.uvlo>0){add(r.vpin<=16,`<b>На выводе UVLO до ${n(r.vpin)} В.</b> `+(r.vpin>16?'Больше 16 В: поставь стабилитрон.':'Не выше допустимых 16 В.'))}
+  add(Math.abs(r.vreal/q.vo-1)<.02,`<b>Выход ${n(r.vreal,4)} В.</b> `+(Math.abs(r.vreal/q.vo-1)<.02?`Пульсации около ${n(r.dvo*1e3,2)} мВ.`:'Делитель не соответствует заданному выходу.'));
+  add(tj<=125,`<b>Кристалл до ${n(tj)} °C.</b> `+(tj>125?'Перегрев: подай VCCX с выхода 5–15 В.':'Предел 125 °C.'));
+  if(q.sense==='rds'){add(r.use.Rg>=0,`<b>Rg ${r.use.Rg>=0?fR(r.use.Rg):'отрицательный'}.</b> `+(r.use.Rg>=0?'Измерение по Rds неточное, держи запас по току больше 50 %.':'Rds слишком мал для этого порога тока, нужен шунт.'))}
+  if(q.vccx>0)add(q.vccx>=4.75&&q.vccx<=15,`<b>VCCX ${n(q.vccx)} В.</b> `+(q.vccx>=4.75&&q.vccx<=15?'Затворы питаются снаружи, LDO отдыхает.':'Рабочий диапазон 4,75–15 В.'));
+  C.sort((a,b)=>a[0]-b[0]);const bad=C.filter(c=>!c[0]).length;$('ch').textContent=bad?`Требует внимания: ${bad} из ${C.length}`:'Все проверки пройдены';$('chk').innerHTML=C.map(([o,t])=>`<li${o?'':' class="w"'}>${t}</li>`).join('');
+  /* потери */
+  const N=[['sw','верхний, переключение','#ff4f00'],['ho','верхний, проводимость','#ffa273'],['lo','нижний ключ','light-dark(#0d0e10,#eceef0)'],['rs','шунт','light-dark(#565a60,#a4a9b0)'],['dcr','дроссель','light-dark(#8b9097,#7a7f87)'],['ic','микросхема','light-dark(#bcc0c6,#4d5259)']],
+  LV=[...new Set([q.vmin,r.vn,q.vmax])].map(v=>{const l=r.loss(v),s=Object.values(l).reduce((a,b)=>a+b);return{v,l,s,e:q.vo*q.io/(q.vo*q.io+s)}}),mx=Math.max(...LV.map(l=>l.s));
+  $('loss').innerHTML=LV.map(o=>`<div class="bar"><span>${n(o.v)} В</span><div>${N.map(([k,,c])=>`<i style="width:${o.l[k]/mx*100}%;background:${c}"></i>`).join('')}</div><b>${n(o.s,3)} Вт</b></div>`).join('');
+  $('leg').innerHTML=N.map(([,t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+  const hi=LV.at(-1);$('lt').textContent=`КПД от ${n(Math.min(...LV.map(l=>l.e))*100)} до ${n(Math.max(...LV.map(l=>l.e))*100)} %. Полоса слева — вход, справа — сумма потерь.`;
+  $('ln').textContent=`При ${n(q.vmax)} В на верхнем ключе ${n(hi.l.ho+hi.l.sw,2)} Вт, на нижнем ${n(r.loss(q.vmax).lo,2)} Вт.`;
+  $('key').innerHTML=[[n(r.fsw/1e3)+' кГц','частота с выбранным RT'],[n(lmin)+' А','ток, при котором включится защита'],[n(r.dvo*1e3,2)+' мВ','пульсации выхода'],[n(nm.fc/1e3,2)+' кГц, '+n(nm.pm,2)+'°','срез петли и запас по фазе'],['≈ '+n(LV[LV.length>>1].e*100,3)+' %',`КПД при ${n(r.vn)} В и ${n(q.io)} А`]].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  $('bt').textContent=`Срез на ${n(nm.fc/1e3)} кГц при входе ${n(r.vn)} В, запас по фазе ${n(nm.pm,2)}°. Хорошо, когда запас больше 45°.`;
+  bode();sch()}
+function bode(){if(!r)return;const s=$('bode'),w=s.clientWidth,h=400,l=r.loop(r.vn),x0=52,x1=w-8,f0=100,f1=r.fsw/2,X=f=>x0+Math.log(f/f0)/Math.log(f1/f0)*(x1-x0),gy=d=>12+(80-d)/120*200,py=p=>232+(135-p)/180*135;let g='',a='',b='';
+  for(let f=100;f<f1;f*=10)g+=`<path d="M${X(f)} 12V367" stroke="var(--line)"/><text x="${X(f)}" y="390" text-anchor="${f===100?'start':X(f)>w-34?'end':'middle'}">${f>=1e3?f/1e3+' кГц':f+' Гц'}</text>`;
+  for(const d of[80,40,0,-40])g+=`<path d="M${x0} ${gy(d)}H${x1}" stroke="var(${d?'--line':'--ink'})"/><text x="${x0-6}" y="${gy(d)+5}" text-anchor="end">${d} дБ</text>`;
+  for(const d of[90,45,0])g+=`<path d="M${x0} ${py(d)}H${x1}" stroke="var(--line)"/><text x="${x0-6}" y="${py(d)+5}" text-anchor="end">${d}°</text>`;
+  for(let i=0;i<=160;i++){const f=f0*(f1/f0)**(i/160),v=l.at(f);a+=(i?'L':'M')+X(f).toFixed(1)+' '+gy(Math.max(-40,Math.min(80,v.db))).toFixed(1);b+=(i?'L':'M')+X(f).toFixed(1)+' '+py(Math.max(-45,Math.min(135,v.pm))).toFixed(1)}
+  const c=X(l.fc),e=c>w*.6?['end',-8]:['start',8];
+  s.innerHTML=g+`<path d="${a}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="${b}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M${c} 12V367" stroke="var(--or)" stroke-width="2"/><circle cx="${c}" cy="${gy(0)}" r="6" fill="var(--or)"/><circle cx="${c}" cy="${py(l.pm)}" r="6" fill="var(--or)"/><text x="${x0+8}" y="${gy(-40)-8}">Усиление</text><text x="${x0+8}" y="${py(-45)-8}">Запас по фазе</text>`}
+/* ===== схема ===== */
+function sch(){const u=r.use,o=[],W=d=>o.push(`<path class="w" d="${d}"/>`),D=(x,y)=>o.push(`<circle class="d" cx="${x}" cy="${y}" r="4"/>`),G=(x,y)=>W(`M${x} ${y}v6M${x-11} ${y+6}h22M${x-7} ${y+11}h14M${x-3} ${y+16}h6`),
+  T=(x,y,t,a='start',c='')=>o.push(`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${t}</text>`),
+  lab=(x,y,k,nm,v,a='start',one)=>o.push(`<g ${k?`data-k="${k}"`:''}>${one?`<text x="${x}" y="${y}" text-anchor="${a}"><tspan class="n">${nm} </tspan><tspan class="v">${v}</tspan></text>`:`<text x="${x}" y="${y}" class="n" text-anchor="${a}">${nm}</text><text x="${x}" y="${y+19}" class="v" text-anchor="${a}">${v}</text>`}</g>`),
+  Rv=(x,y)=>o.push(`<rect class="b" x="${x-7}" y="${y}" width="14" height="34"/>`),Rh=(x,y)=>o.push(`<rect class="b" x="${x}" y="${y-7}" width="34" height="14"/>`),
+  Cv=(x,y)=>o.push(`<path d="M${x} ${y}v8" stroke="var(--pan)" stroke-width="5"/>`)&&W(`M${x-13} ${y}h26M${x-13} ${y+8}h26`),Ch=(x,y)=>o.push(`<path d="M${x} ${y}h8" stroke="var(--pan)" stroke-width="5"/>`)&&W(`M${x} ${y-13}v26M${x+8} ${y-13}v26`);
+  const v=k=>u[k]>0?fmt(k,u[k]):'—',uv=q.uvlo>0,rds=q.sense==='rds';
+  o.push('<rect class="b" x="470" y="85" width="180" height="490" rx="3"/>');T(560,77,'LM25116','middle');
+  const Lp=[['VIN',110],['EN',145],['UVLO',190],['RT',245],['RAMP',290],['SS',335],['AGND',372],['COMP',410],['FB',510],['VOUT',548]],Rp=[['VCC',110],['HB',160],['HO',210],['SW',260],['LO',350],['CS',410],['CSG',450],['DEMB',490],['PGND',525],['VCCX',558]];
+  for(const[t,y]of Lp)T(478,y+5,t);for(const[t,y]of Rp)T(642,y+5,t,'end');
+  /* вход */
+  W('M40 40H905M470 110H440V40M470 145H400V40');D(440,40);D(400,40);Rv(400,75);T(388,97,'1 МОм','end','n');T(40,28,`Вход ${n(q.vmin)}–${n(q.vmax)} В`);
+  W('M80 40V160');D(80,40);Cv(80,95);G(80,160);lab(102,96,'Cin','Cin',v('Cin'));
+  if(uv){W('M470 190H190M240 40V250M190 190V250');D(240,40);D(240,190);Rv(240,95);Rv(240,205);G(240,250);Cv(190,215);G(190,250);lab(256,108,'Ruv2','Ruv2',v('Ruv2'));lab(256,218,'Ruv1','Ruv1',v('Ruv1'),'start',1);lab(170,212,'Cft','Cft',v('Cft'),'end')}
+  else{W('M470 190H380V200');Cv(380,200);W('M380 208V214');G(380,214);lab(362,206,'Cft','Cft',v('Cft'),'end',1)}
+  const row=(y,k,nm,cap)=>{W(`M470 ${y}H${cap?424:440}M${cap?416:406} ${y}H385V${y}`);cap?Ch(416,y):Rh(406,y);W(`M385 ${y-9}v18M380 ${y-6}v12M375 ${y-3}v6`);lab(366,y+5,k,nm,v(k),'end',1)};
+  row(245,'RT','RT');row(290,'Cramp','Cramp',1);row(335,'Css','Css',1);W('M470 372H440');W('M440 363v18M435 366v12M430 369v6');
+  if('Rramp'in u)lab(204,295,'Rramp','+ Rramp к VCC',v('Rramp'),'end',1);
+  /* коррекция и делитель */
+  W('M470 410H300V510M420 410V510M470 510H70M180 510V610M470 548H445V610M180 610H1035V260');D(420,410);D(420,510);D(300,510);D(180,510);D(445,610);D(1035,260);
+  Cv(420,456);Rv(300,420);Cv(300,478);lab(404,452,'Chf','Chf',v('Chf'),'end');lab(286,430,'Rcomp','Rcomp',v('Rcomp'),'end');lab(286,474,'Ccomp','Ccomp',v('Ccomp'),'end');
+  Rh(100,510);W('M70 501v18M65 504v12M60 507v6');lab(117,470,'Rfb1','Rfb1',v('Rfb1'),'middle');Rv(180,543);lab(198,556,'Rfb2','Rfb2',v('Rfb2'));
+  /* питание и бутстреп */
+  W('M650 110H820M650 160H800V260M740 110V160');D(740,110);D(740,160);o.push('<path class="d" d="M730 128h20l-10 15z"/>');W('M730 144h20');Ch(772,110);W('M820 101v18M825 104v12M830 107v6');lab(776,70,'Cvcc','Cvcc',v('Cvcc'),'middle');
+  Cv(800,226);D(800,260);lab(784,228,'Chb','Chb',v('Chb'),'end');
+  /* ключи */
+  const Q=(y,t,rr)=>{W(`M868 ${y-20}v40M876 ${y-24}v14M876 ${y-7}v14M876 ${y+10}v14M876 ${y-17}H905M876 ${y+17}H905M876 ${y}H905V${y+17}`);o.push(`<path class="d" d="M877 ${y}l9 -5v10z"/>`);T(920,y,t,'start','n');T(920,y+19,rr)};
+  W('M650 210H868M650 260H955M905 40V193M905 227V333M650 350H868M905 367V410');D(905,260);Q(210,'Верхний',fR(q.rh));Q(350,'Нижний',fR(q.rl));
+  if(rds){W('M905 410V485M650 410H760V285H905M650 450H905');D(905,285);D(905,450);G(905,485);Rh(680,410);Rh(680,450);lab(770,440,'Rg','Rg ×2',v('Rg'),'start',1)}
+  else{W('M650 410H905V485M650 450H850V475H905');D(905,410);D(905,475);Rv(905,424);G(905,485);lab(922,436,'Rs','Rs',v('Rs'))}
+  W('M650 490H770');if(!q.dem){Rh(690,490);lab(785,495,'Rdem','Rdem',v('Rdem'),'start',1)}W('M770 481v18M775 484v12M780 487v6');
+  W('M650 525H690M690 516v18M695 519v12M700 522v6');W('M650 558H690');T(698,563,q.vccx>0?`${n(q.vccx)} В внешнее`:'на землю','start','n');
+  /* выход */
+  o.push('<path d="M955 260h64" stroke="var(--pan)" stroke-width="6"/>');W('M955 260a8 9 0 0 1 16 0a8 9 0 0 1 16 0a8 9 0 0 1 16 0a8 9 0 0 1 16 0H1210');lab(987,286,'L','L',v('L'),'middle');
+  T(1210,232,`${n(q.vo)} В, ${n(q.io)} А`,'end','v');T(1210,212,'Выход','end','n');W('M1075 260V360');D(1075,260);Cv(1075,300);G(1075,360);T(1097,300,'Электролит','start','n');T(1097,319,fC(q.co1));
+  if(q.co2>0){W('M1195 260V360');D(1195,260);Cv(1195,335);G(1195,360);T(1210,402,'Керамика '+fC(q.co2),'end','n')}
+  $('sv').innerHTML=o.join('')}
+/* ===== события ===== */
+let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{save();run()},120)};
+for(const[k]of[...FA,...FB])$('i_'+k).addEventListener('input',e=>{S.in[k]=e.target.tagName==='SELECT'?e.target.value:e.target.value.replace(',','.');later()});
+for(const[k]of PT)$('v_'+k).addEventListener('input',e=>{const x=num(e.target.value);e.target.classList.toggle('bad',e.target.value!==''&&!(x>0));if(x>0)S.ov[k]=x;else delete S.ov[k];later()});
+const load=s=>{S=structuredClone(s);save();fill();run()};
+const go=s=>{if(S.mode==='own')mine=structuredClone(S);load(s)};
+$('p_own').onclick=()=>{if(S.mode!=='own')load(mine||OWN)};$('p_ds').onclick=()=>go(DS);$('p_my').onclick=()=>go(MY);$('p_new').onclick=()=>load(S.mode==='ds'?DS:S.mode==='my'?MY:OWN);$('p_no').onclick=()=>{S.ov={};S.note=0;save();fill();run()};
+$('sv').addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g){const i=$('v_'+g.dataset.k);i.scrollIntoView({block:'center'});i.focus()}});
+$('copy').onclick=async()=>{const t=PT.filter(([k])=>k in r.calc&&!(k==='Rs'&&q.sense==='rds')).map(([k,nm])=>nm+'\t'+fmt(k,r.use[k])).join('\n'),b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Скопировано'}catch(e){b.textContent='Буфер недоступен'}setTimeout(()=>b.textContent='Скопировать список деталей',1800)};
+const start=d=>{let s=good(d)?d:null;if(!s)try{const x=JSON.parse(localStorage.getItem('lm25116'));if(good(x))s=x}catch(e){}if(s){S={mode:s.mode||(s.note?'my':'ds'),in:{...DS.in,...s.in},ov:s.ov||{},note:s.note};mine=good(s.mine)?s.mine:null}fill();run()};
+const hot=window.claude?.hot;hot?.snapshot?.(pack);start(null);hot?.ready?.(d=>{if(good(d))start(d)});
+const ro=new ResizeObserver(bode);ro.observe($('bode'));
+}
+</script>
+</body>
+</html>
