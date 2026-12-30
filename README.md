@@ -112,6 +112,7 @@ HTML-страницы интерактивные: скачай файл и от�
 
 | Файл | Что внутри |
 |---|---|
+| [stm32dc.rar](https://drive.google.com/file/d/18pvIMiE3wF33Ye-1O-KAEA-tT89Rfr4o/view?usp=sharing) | исходники платы для Altium Designer, архив на Google Диске |
 | [Stm32dc.PDF](doc/Stm32dc.PDF) | схема, слои платы, перечень компонентов |
 | [buck_model.html](doc/buck_model.html) | модель MCU buck с тем же ПИД, что в прошивке |
 | [lm25116_calc.html](doc/lm25116_calc.html) | калькулятор обвязки LM25116 |
@@ -123,5 +124,5 @@ HTML-страницы интерактивные: скачай файл и от�
 Core/        код: main.c и power.c (регулятор, уставка LM25116, защиты)
 Drivers/     CMSIS и HAL от ST
 doc/         схема, расчёты, модель
-hardware/    исходники Altium Designer (скоро)
+hardware/    ссылка на исходники Altium Designer
 ```

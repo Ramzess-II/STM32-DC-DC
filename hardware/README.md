@@ -1,6 +1,6 @@
 # Исходники платы (Altium Designer)
 
-Здесь будут исходники проекта `STM32DC-DC.PrjPcb`: схема, плата и библиотеки.
+Исходники лежат архивом на Google Диске: **[скачать stm32dc.rar](https://drive.google.com/file/d/18pvIMiE3wF33Ye-1O-KAEA-tT89Rfr4o/view?usp=sharing)**.
 
-Пока их нет, схему, слои платы и перечень компонентов можно посмотреть в PDF:
+Схему, слои платы и перечень компонентов можно посмотреть и без Altium, в PDF:
 [doc/Stm32dc.PDF](../doc/Stm32dc.PDF).
